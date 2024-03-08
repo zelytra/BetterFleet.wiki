@@ -1,0 +1,7 @@
+- [Deployment/release](#deploymentrelease)
+  - [Deploy backend API](#deploy-backend-api)
+  - [Release BetterFleet](#release-betterfleet)
+  - [Setup NGINX for your production server](#setup-nginx-for-your-production-server)
+- [Architecture](#architecture)
+- [Technical](#technical)
+  - [How we find the server?](#how-we-find-the-server)
