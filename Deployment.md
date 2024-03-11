@@ -33,6 +33,9 @@ server {
         proxy_set_header Connection "Upgrade";
         proxy_hide_header 'Access-Control-Allow-Origin';
         proxy_http_version 1.1;
+        proxy_connect_timeout 3h;
+        proxy_send_timeout 3h;
+        proxy_read_timeout 3h;
     }
 
     listen [::]:80;
