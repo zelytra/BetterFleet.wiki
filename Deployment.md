@@ -44,4 +44,9 @@ server {
 ```
 
 ## App Release Process
-To create an app release, you must include 'release' in your commit message to the master branch. This keyword triggers the automated release process.
+To create an app release, you must include 'release' in your commit message to the master branch. This keyword triggers the automated release process. And update the app version number to match the tag name in those files :
+- webapp/package.json
+- webapp/src-tauri/Cargo.toml
+- webapp/src-tauri/tauri.conf.json
+- backend/pom.xml
+ 
