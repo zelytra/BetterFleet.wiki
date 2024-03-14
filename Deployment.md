@@ -48,5 +48,6 @@ To create an app release, you must include 'release' in your commit message to t
 - webapp/package.json
 - webapp/src-tauri/Cargo.toml
 - webapp/src-tauri/tauri.conf.json
-- backend/pom.xml
+- backend/src/ressources/application.properties
+- website/package.json
  
