@@ -43,6 +43,14 @@ server {
 }
 ```
 
+## Auth configuration
+- run keycloak
+- import realm
+- setup idp microsoft with client id and secret
+- Go to azure and register new app to have those is say previously
+- Add permission to API, openid, userInfo, Directory.READ
+- To have XBox permission unlock in the azure portal you have to link your app to Microsoft partner Center
+
 ## App Release Process
 To create an app release, you must include 'release' in your commit message to the master branch. This keyword triggers the automated release process. And update the app version number to match the tag name in those files :
 - webapp/package.json
