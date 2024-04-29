@@ -10,32 +10,33 @@ Pour créer une alliance dans Sea of Thieves, les joueurs doivent coordonner leu
 C'est là que BetterFleet entre en scène pour faciliter cette synchronisation. BetterFleet offre une plateforme où les équipages peuvent communiquer et planifier leur action de manière coordonnée.
 
 ## Créer une alliance avec BetterFleet:
-1. Se connecter à l'application  
-   Ouvrez l'application BetterFleet et entrez vos identifiants pour accéder à votre compte.
+1. **Connexion à l'Application :**
+   Ouvrez l'application BetterFleet et connectez-vous avec vos identifiants pour accéder à votre compte personnel.
 
-2. Configurer dans la page param son user  
-   Dans les paramètres de l'application, ajustez votre profil utilisateur selon vos préférences pour une expérience personnalisée.
+2. **Configuration du Profil Utilisateur :**
+   Dans les paramètres de l'application, allez sur la page de votre profil (user) pour vous assurer que toutes les informations sont correctes et à jour.
 
-3. Cliquer sur créer une session  
-   Sélectionnez l'option 'Créer une session' pour démarrer le processus de formation d'une nouvelle alliance.
+3. **Création d'une Session :**
+   Sélectionnez l'option 'Créer une session' pour mettre en place un nouvel espace où vous pourrez inviter d'autres joueurs à se joindre à votre alliance.
 
-4. Envoyer le code à ses amis  
-   Un code de session unique sera généré. Partagez ce code avec les joueurs que vous souhaitez inviter dans votre alliance.
+4. **Partage du Code de Session :**
+   Un code unique sera généré pour votre session. Communiquez ce code aux amis que vous souhaitez inviter à faire partie de l'alliance.
 
-5. Que tout le monde se retrouve sur le menu de "lever l'ancre"  
-   Dirigez-vous vers le menu 'Lever l'Ancre' où tous les joueurs invités peuvent se rassembler avant de commencer l'aventure.
+5. **Rassemblement dans le Menu 'Lever l'Ancre' :**
+   Demandez à tous les joueurs de se rendre dans le menu 'Lever l'Ancre' du jeu, où ils pourront se préparer à lancer la partie ensemble.
 
-6. Se mettre prêt  
-   Chaque joueur doit sélectionner l'option 'Prêt' pour indiquer qu'il est prêt à partir.
+6. **Confirmation de la Préparation :**
+   Chaque joueur doit alors indiquer qu'il est prêt. Ceci se fait habituellement en sélectionnant l'option 'Prêt' dans l'interface de l'application.
 
-7. Une fois tout le monde prêt, le master lance le décompte  
-   Le leader de l'alliance (ou master) peut lancer un décompte pour synchroniser le départ de tous les équipages.
+7. **Lancement du Compte à Rebours par le Maître de Session :**
+   Une fois tous les joueurs prêts, le maître de session (ou le leader) initie un compte à rebours sur BetterFleet pour coordonner la simultanéité du clic sur 'Lever l'Ancre'.
 
-8. Regarder si des joueurs sont ensemble  
-   Vérifiez que tous les joueurs sont effectivement regroupés et prêts à naviguer sous la même bannière.
+8. **Vérification de la Présence sur le Même Serveur :**
+   Après avoir rejoint le jeu, les joueurs doivent vérifier s'ils sont tous sur le même serveur. Cela peut être confirmé via les fonctionnalités de BetterFleet ou en se retrouvant à un point de rencontre convenu dans le jeu.
 
-9. Recommencer  
-   Si nécessaire, reprenez le processus depuis l'étape appropriée pour s'assurer que tout le
+9. **Réitération de la Procédure :**
+   Si les joueurs ne se retrouvent pas sur le même serveur, il faut répéter le processus à partir de l'étape 5 jusqu'à ce que le serveur souhaité soit trouvé.
+
 
 ## Une fois le serveur trouvé ?
 Bon vent et que les richesses des mers soient à vous, profitez pleinement de la camaraderie et de la coopération qu'offre cette alliance !
