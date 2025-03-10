@@ -4,6 +4,23 @@ This document provides a detailed list of changes made to the Better Fleet proje
 
 ## Version History
 
+### 1.1.0
+- Hotspot security update
+- Dependencies update
+- Fixed the multiple UDP connection problem with some players
+- Fixed Tauri client-backend not debugging in reports
+- Fixed wrong empty session message
+- Fixed an unresolved JSON field issue in the response from the Proxy Checker API for certain countries.
+- Resolved a display issue on the website concerning the navigation bar.
+- Improved logging on the web client.
+- Locked the Keycloak version to 24.0.
+- Fixed a caching issue related to the detection of SOT servers.
+- Added a new section to the FAQ on "How to Find an Alliance."
+- Added a new section to the FAQ on "How to Change Your Password."
+- Fix server status updater
+- Fix SDR bad server detection
+- Add team positionning about using BetterFleet for cheating
+
 ### 1.0.2
 - Hotspot security update
 - Dependencies update
