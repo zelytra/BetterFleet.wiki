@@ -4,9 +4,90 @@ This document provides a detailed list of changes made to the Better Fleet proje
 
 ## Version History
 
-### 0.1.0-alpha 🚀
+### 1.0.2 🚀
+- Hotspot security update
+- Dependencies update
+- Fixed the multiple UDP connection problem with some players
+- Fixed Tauri client-backend not debugging in reports
+- Fixed wrong empty session message
 
-- Initial release of Better Fleet.
-  - Core functionalities implemented.
-  - Basic user interface designed.
-  - Initial deployment setup and documentation.
+### 1.0.1 🚀
+- Fixed null username problems
+- The backend now handles multiple client versions, allowing users to avoid updating their client if it is still compatible with the backend version list
+- New custom installer decoration (added an icon and banner)
+- A new page on the website has been added: "Discovery," which explains how to create an alliance with the app (https://betterfleet.fr/tutorial)
+
+### 1.0.0 🚀
+- Fixed ghost player problem
+- Added report page to the application
+- Updated dependencies
+
+### 0.2.3-alpha 🚀
+- Fixed network problem related to hostname
+
+### 0.2.2-beta 🚀
+- Fixed some translation issues in the web app and website
+- Visual fixes on the settings page
+- New and last alpha player added to the list
+- Added Zamao to README credits
+- New look for the F.A.Q. page on the website
+- Finally handled the session name of a session
+- Patched ghost player issue when spam-clicking "Create Session"
+- Removed home page from the application
+- Patched translation on the login page
+
+### 0.2.1-alpha 🚀
+- Now uses mouse macros instead of keyboard for better compatibility
+- New look for the preferences page
+- Added authentication to the application for security purposes
+- Added proxy token provider for improved server location research
+- Added a preference parameter for automatic launch (enable/disable)
+- Patched navigation tooltip translation issue
+- Added a new context menu (right-click on a user) to manage master roles and kick options
+- Added a new page to the website: FAQ
+
+### 0.1.5-alpha 🚀
+- Added a sound countdown to help console players with better click sync
+- Added auto language detection for the website
+- Patched the color of the SoT server, which was not truly random
+- Added a save bar on the preferences page for better UI/UX
+- New system of icons for Xbox and PlayStation players
+- Added color indicators to the player list to highlight the app owner
+- Added confirmation modal for launching countdown when not everyone is ready
+- Added confirmation modal when a player tries to leave a session
+- Changed the color of the offline status
+- Ordered servers by player count
+
+### 0.1.4-alpha 🚀
+- Fixed SoT server not found when port = 3000
+- Patched developer mode button click area
+- Added temporary app home page
+- Patched game status visual size inconsistency
+- Users no longer get disconnected from a session when switching pages in the app
+- Session ID is now clickable to copy
+- Added HTTP headers for the website
+- Updated translations
+
+### 0.1.3-alpha 🚀
+- Renamed frontend folder to "webapp"
+- Refused player connections to sessions if the client is outdated
+- Added a "keep-alive" socket message to prevent players from being disconnected while AFK
+- Added username maximum length security
+- Released website!
+
+### 0.1.2-alpha 🚀
+- Fixed focus issues when switching between apps
+- Patched issue where players were falsely banned from the server
+
+### 0.1.1-alpha 🚀
+- Increased pipeline execution speed
+- Added copy button for session ID
+- "Join a session" input will now only accept uppercase characters
+- Improved logic for the "Raise the Anchor" button
+- Disconnected players on socket close
+
+### 0.1.0-alpha 🚀
+- Initial release of Better Fleet
+- Core functionalities implemented
+- Basic user interface designed
+- Initial deployment setup and documentation
