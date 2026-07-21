@@ -1,37 +1,74 @@
-# Deployment Guide
+# Deployment
 
-This page outlines the steps required for deploying the Better Fleet project, including the backend and configuring NGINX as a reverse proxy.
+Self-host the full BetterFleet stack, or run only the backend behind your own reverse proxy. The reference deployment lives in [`deployment/`](https://github.com/zelytra/BetterFleet/tree/master/deployment).
 
-## Deploy Backend
+## The stack
 
-To deploy the Better Fleet backend, use the following Docker command:
+`deployment/docker-compose.yml` brings up five services:
 
-```shell
-docker run -d -p 8301:8080 zelytra/better-fleet-backend:latest
+| Service | Image | Host port | Role |
+|---|---|---|---|
+| `backend` | `zelytra/better-fleet-backend:latest` | `2601 → 8080` | Quarkus API + WebSocket sessions |
+| `frontend` | `zelytra/better-fleet-website:latest` | `2602 → 80` | the public website |
+| `keycloak` | `quay.io/keycloak/keycloak:24.0` | `2604 → 8080` | auth (Microsoft/Xbox IdP) |
+| `postgres-app` | `postgres:14.2-alpine` | `2600 → 5432` | app database |
+| `postgres-auth` | `postgres:14.2-alpine` | `2603 → 5432` | Keycloak database |
+
+> The **desktop client** is not part of this stack — it is distributed as a Windows installer via [GitHub Releases](https://github.com/zelytra/BetterFleet/releases) and auto-updates itself.
+
+## Prerequisites
+- Docker + Docker Compose
+- A domain and a reverse proxy (NGINX example below) terminating TLS
+- A Microsoft Azure app registration (for Xbox/Microsoft login) — see [Auth](#auth-keycloak--microsoft)
+- A [proxycheck.io](https://proxycheck.io) API key (server geolocation)
+
+## Configure
+
+Create a `.env` next to `docker-compose.yml`:
+
+```env
+POSTGRES_USER=betterfleet
+POSTGRES_PASSWORD=change-me
+PUBLIC_KEYCLOAK_HOSTNAME=https://auth.example.com/auth
+PUBLIC_QUARKUS_HOSTNAME=https://api.example.com
+PROXY_CHECK_API_KEY=your-proxycheck-key
+MICROSOFT_CLIENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+MICROSOFT_CLIENT_SECRET=your-azure-secret
+KEYCLOAK_USER=admin
+KEYCLOAK_PASSWORD=change-me
 ```
 
-## NGINX Configuration
-Below is a sample NGINX configuration to set up a reverse proxy for your Better Fleet application. This configuration directs traffic to the backend service and handles API requests appropriately.
+## Run
+
+```sh
+cd deployment
+docker compose up -d
+```
+
+Keycloak imports the `Betterfleet` realm from `deployment/keycloak/config` **only if the realm doesn't already exist** (it's a seed — later changes are made in the admin console, not the JSON). The backend `depends_on` Keycloak's health check, which waits until the realm's discovery document is actually served, so it never boots with an uninitialised tenant (this was issue #629).
+
+## Reverse proxy (NGINX)
+
+Front the website (`/`) and the backend (`/api`) with a single vhost. The WebSocket needs the `Upgrade` headers and long timeouts:
 
 ```nginx
 server {
     server_name betterfleet.fr;
 
     location / {
-        proxy_pass http://127.0.0.1:8300;
+        proxy_pass http://127.0.0.1:2602;
     }
 
     location /api {
-        rewrite /api/(.*) /$1  break;
-        proxy_pass http://127.0.0.1:8301;
-        proxy_redirect     off;
-        proxy_set_header   Host $host;
+        rewrite /api/(.*) /$1 break;
+        proxy_pass http://127.0.0.1:2601;
+        proxy_redirect off;
+        proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "Upgrade";
-        proxy_hide_header 'Access-Control-Allow-Origin';
         proxy_http_version 1.1;
         proxy_connect_timeout 3h;
         proxy_send_timeout 3h;
@@ -43,19 +80,43 @@ server {
 }
 ```
 
-## Auth configuration
-- run keycloak
-- import realm
-- setup idp microsoft with client id and secret
-- Go to azure and register new app to have those is say previously
-- Add permission to API, openid, userInfo, Directory.READ
-- To have XBox permission unlock in the azure portal you have to link your app to Microsoft partner Center
+Keycloak (`2604`) is proxied on its own hostname; the container runs with `KC_PROXY=edge` and `PROXY_ADDRESS_FORWARDING=true`, so terminate TLS at the proxy.
 
-## App Release Process
-To create an app release, you must include 'release' in your commit message to the master branch. This keyword triggers the automated release process. And update the app version number to match the tag name in those files :
-- webapp/package.json
-- webapp/src-tauri/Cargo.toml
-- webapp/src-tauri/tauri.conf.json
-- backend/src/ressources/application.properties
-- website/package.json
- 
+## Auth (Keycloak + Microsoft)
+
+1. Register an app in the **Azure portal** and copy its client id + secret into `.env`.
+2. Grant the app the delegated permissions it needs: `openid`, `User.Read` (userinfo), `Directory.Read.All`.
+3. To unlock the **Xbox** scopes, the Azure app must be linked to a **Microsoft Partner Center** account.
+4. In Keycloak, the `Betterfleet` realm ships a Microsoft identity provider wired to those credentials.
+
+> **Security — do this before going public.** The seeded realm's `application` client uses wildcard `redirectUris` / `webOrigins` (`*`) for convenience. Lock them to your real origins (`https://betterfleet.fr/*` and the desktop client's `https://tauri.localhost/*`) in the admin console, disable Direct Access Grants, and turn off permanent lockout. Keep regular backups of the `postgres-auth` volume.
+
+## Production gotchas
+
+Real issues hit on the production box — worth checking on any host:
+
+- **Hairpin NAT / `extra_hosts`.** If the box cannot reach its own public IP (common behind NAT), the backend's OIDC discovery to the public Keycloak URL fails and it boots broken. Map the public hostname to the internal IP via `extra_hosts` on the `backend` service. (This caused a ~6-minute outage — #655.)
+- **MTU.** If the uplink MTU is below 1500 (e.g. 1420) but the Docker bridge stays at 1500, outbound TLS from containers stalls for seconds. Set the daemon/bridge MTU to match the link. Test from *inside* the container.
+- **Keycloak startup.** Cold, loaded boxes can take ~15s+ before Keycloak serves the realm — the compose health check already accounts for this with a generous `start_period`.
+
+## Release process
+
+Releases are driven by the **`Publish`** workflow ([`.github/workflows/release.yml`](https://github.com/zelytra/BetterFleet/blob/master/.github/workflows/release.yml)) — **not** by a keyword in a commit message.
+
+**To cut a release:** push a `v*` tag (e.g. `v2.0.1`), or run the workflow manually (`workflow_dispatch`) with a version.
+
+The workflow then:
+1. Resolves the version from the tag and **auto-syncs the version files** via `set-version-from-tag.mjs` — you no longer hand-edit them.
+2. Runs the **verify** job (backend + webapp + website build & tests) before publishing anything.
+3. Publishes: Docker images `zelytra/better-fleet-backend:{latest,vX.Y.Z}` and `zelytra/better-fleet-website:{latest,vX.Y.Z}`, the **Tauri desktop app** to GitHub Releases, and commits the version bump back to `master`.
+
+A `dry_run` input builds and tests everything but publishes nothing.
+
+> ⚠️ Publishing the image is **not** deploying it. The production host still has to `docker compose pull backend && docker compose up -d backend` to run the new image. Ship the **backend before** the desktop clients when a change spans both.
+
+The version files kept in sync by the tag:
+- `webapp/package.json`
+- `webapp/src-tauri/Cargo.toml`
+- `webapp/src-tauri/tauri.conf.json`
+- `backend/src/main/resources/application.properties`
+- `website/package.json`

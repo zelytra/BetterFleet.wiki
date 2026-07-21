@@ -1,8 +1,46 @@
 # Changelog 📝
 
-This document provides a detailed list of changes made to the Better Fleet project over various versions. It aims to keep users and developers informed about new features, bug fixes, and other significant changes.
+This document lists the notable changes to BetterFleet across versions — new features, bug fixes, and other significant changes. For the full commit history, see the [releases](https://github.com/zelytra/BetterFleet/releases).
 
 ## Version History
+
+### 2.0.0
+- **Public/private session browser** — sessions can now be listed publicly and joined straight from the app, with **no code to share**. Private sessions stay code-only.
+- **Session visibility** (public/private) and **renaming**, plus decorative session **banners**.
+- **Per-player boat-size icons** (Sloop / Brigantine / Galleon).
+- **Rebuilt server detection**: a server is now identified by its **per-server session flow** (`ip:port`), not the shared Azure game-host IP. This fixes both false splits (one crew shown as several servers) and false merges (different servers collapsed into one card) — see [Architecture](Architecture).
+- Detection hardening: survives server switches, brief host-traffic gaps, and quitting the game before the server is resolved.
+- CI now runs the Rust (Tauri) unit tests, not just the build.
+
+### 1.4.3
+- Server detection: identify a SoT server by its IP rather than `ip:port`, so crewmates who each get their own port on the same host stop showing as separate servers (#364).
+
+### 1.4.2
+- Website: every page now works on mobile; fixed the broken social share image; each page gets its own meta tags (SEO).
+- Backend: stopped calling an OIDC introspection endpoint that always answered 403.
+- Deploy: the backend now waits for Keycloak to actually serve the realm before starting (#629).
+- i18n / Crowdin: translation sync made reliable — fails on real failures, seeds the missing Italian, refuses a sync that hands back English for a translation, and runs with the right token.
+- Session: stopped caching failed geolocations and moved the lookup off the event loop, so a timed-out lookup no longer leaves a server permanently location-less.
+
+### 1.4.1
+- Session: kept the geolocation lookup out of the session lock — players were being kicked at the end of the countdown.
+
+### 1.4.0
+- Server detection rebuilt around **traffic volume** to cope with the Steam Datagram Relay change that opened 25+ UDP sockets (#364), plus a passive diagnostic capture in the Reports screen.
+- Backend: decode the proxycheck.io response as UTF-8; keep the server location even when proxycheck.io omits some geo fields.
+- Session: refresh the auth token before registering the socket (fixes the "connection error" on a fast first click).
+
+### 1.3.0
+- Per-player **boat size** (Sloop / Brigantine / Galleon), shown next to the username with a stable game-state column.
+- **Auto "raise the anchor"** once every player is ready.
+- Settings: the "General" row now wraps on narrow windows.
+- Tauri v1 build fixes (reverted a dependency bump that broke the build; pinned `tauri-action` to v0).
+
+### 1.2.1
+- Dependency and maintenance updates.
+
+### 1.2.0
+- Dependency and maintenance updates.
 
 ### 1.1.0
 - Hotspot security update
@@ -108,4 +146,3 @@ This document provides a detailed list of changes made to the Better Fleet proje
 - Core functionalities implemented
 - Basic user interface designed
 - Initial deployment setup and documentation
-
