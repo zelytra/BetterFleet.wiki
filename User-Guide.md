@@ -12,7 +12,7 @@ BetterFleet helps you and your friends land on the **same *Sea of Thieves* serve
 
 ## 2. Sign in
 
-Log in with your **Microsoft / Xbox** account — the same one you play *Sea of Thieves* with. BetterFleet never sees your password; authentication goes through Microsoft.
+On first launch, **create a BetterFleet account** (username, email and password), then sign in with it. This account is separate from your Xbox login.
 
 ## 3. Create or join a session
 

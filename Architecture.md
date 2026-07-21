@@ -12,7 +12,7 @@ flowchart LR
     end
     Client -- WebSocket --> Backend["Backend<br/>Quarkus"]
     Website["Website<br/>Vue"] -- REST/SSE --> Backend
-    Client -- OIDC --> Keycloak[("Keycloak<br/>Microsoft IdP")]
+    Client -- OIDC --> Keycloak[("Keycloak")]
     Website -- OIDC --> Keycloak
     Backend -- validate JWT --> Keycloak
     Backend -- geolocate server IP --> Proxy["proxycheck.io"]
@@ -22,12 +22,12 @@ flowchart LR
 - **Desktop client** (`webapp/`, Tauri v1) — a Vue UI over a Rust core. The Rust core detects your *Sea of Thieves* server; the UI runs the session, countdown and fleet display. Windows-only (raw sockets).
 - **Backend** (`backend/`, Quarkus) — REST API + a WebSocket server that hosts live sessions and groups players by the server they report.
 - **Website** (`website/`, Vue) — the public site at betterfleet.fr.
-- **Keycloak** — authentication, with a Microsoft/Xbox identity provider.
+- **Keycloak** — authentication (self-registered BetterFleet accounts).
 - **PostgreSQL** — one database for the app, one for Keycloak.
 
 ## Authentication
 
-Both the client and website authenticate through Keycloak (`keycloak-js`), which federates to **Microsoft** so players sign in with their Xbox account. The backend is an OIDC resource server: it validates the JWT on the WebSocket register and REST calls. Users never hand a password to BetterFleet.
+Both the client and website authenticate through **Keycloak** (`keycloak-js`). Players **register a BetterFleet account** (username/email + password) and sign in with it. The backend is an OIDC resource server: it validates the JWT on the WebSocket register and REST calls.
 
 ## Sessions & fleets
 

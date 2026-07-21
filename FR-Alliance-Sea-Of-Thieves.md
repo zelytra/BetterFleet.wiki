@@ -12,7 +12,7 @@ Pour créer une alliance, plusieurs équipages doivent se retrouver **sur le mê
 
 ## Étape par étape avec BetterFleet
 
-1. **Connexion.** Ouvrez BetterFleet et connectez-vous avec votre compte Microsoft / Xbox.
+1. **Connexion.** Ouvrez BetterFleet, créez un compte BetterFleet (identifiant + mot de passe) et connectez-vous.
 
 2. **Rejoindre un groupe.** Deux façons de se regrouper :
    - **Session publique (nouveau en 2.0)** — ouvrez le **navigateur de sessions** et rejoignez un équipage dans la liste, **sans code**.

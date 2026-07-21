@@ -37,9 +37,9 @@ The server card's flag is the **datacenter region** of the game server (from geo
 
 Yes — every PC player who wants to be detected runs their own copy. Console-only players can't run the Windows app, but can still join the alliance by syncing to the shared countdown (e.g. over voice).
 
-## How do I change my password?
+## How do I sign in, and what about my password?
 
-Your login is your **Microsoft account**, so change it through Microsoft's account settings, not BetterFleet.
+You sign in with a **BetterFleet account** you create on first launch (username / email + password) — it's separate from your Xbox login. There's no self-service password reset yet, so for account or password help, reach out on [Discord](https://discord.gg/eSvjV7cJ3e).
 
 ## Which platforms are supported?
 

@@ -10,7 +10,7 @@ Self-host the full BetterFleet stack, or run only the backend behind your own re
 |---|---|---|---|
 | `backend` | `zelytra/better-fleet-backend:latest` | `2601 → 8080` | Quarkus API + WebSocket sessions |
 | `frontend` | `zelytra/better-fleet-website:latest` | `2602 → 80` | the public website |
-| `keycloak` | `quay.io/keycloak/keycloak:24.0` | `2604 → 8080` | auth (Microsoft/Xbox IdP) |
+| `keycloak` | `quay.io/keycloak/keycloak:24.0` | `2604 → 8080` | authentication (OIDC) |
 | `postgres-app` | `postgres:14.2-alpine` | `2600 → 5432` | app database |
 | `postgres-auth` | `postgres:14.2-alpine` | `2603 → 5432` | Keycloak database |
 
@@ -19,7 +19,6 @@ Self-host the full BetterFleet stack, or run only the backend behind your own re
 ## Prerequisites
 - Docker + Docker Compose
 - A domain and a reverse proxy (NGINX example below) terminating TLS
-- A Microsoft Azure app registration (for Xbox/Microsoft login) — see [Auth](#auth-keycloak--microsoft)
 - A [proxycheck.io](https://proxycheck.io) API key (server geolocation)
 
 ## Configure
@@ -32,10 +31,11 @@ POSTGRES_PASSWORD=change-me
 PUBLIC_KEYCLOAK_HOSTNAME=https://auth.example.com/auth
 PUBLIC_QUARKUS_HOSTNAME=https://api.example.com
 PROXY_CHECK_API_KEY=your-proxycheck-key
-MICROSOFT_CLIENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-MICROSOFT_CLIENT_SECRET=your-azure-secret
 KEYCLOAK_USER=admin
 KEYCLOAK_PASSWORD=change-me
+# Referenced by the (non-operational) Microsoft IdP — leave empty unless you're working on #674
+MICROSOFT_CLIENT_ID=
+MICROSOFT_CLIENT_SECRET=
 ```
 
 ## Run
@@ -82,12 +82,11 @@ server {
 
 Keycloak (`2604`) is proxied on its own hostname; the container runs with `KC_PROXY=edge` and `PROXY_ADDRESS_FORWARDING=true`, so terminate TLS at the proxy.
 
-## Auth (Keycloak + Microsoft)
+## Authentication
 
-1. Register an app in the **Azure portal** and copy its client id + secret into `.env`.
-2. Grant the app the delegated permissions it needs: `openid`, `User.Read` (userinfo), `Directory.Read.All`.
-3. To unlock the **Xbox** scopes, the Azure app must be linked to a **Microsoft Partner Center** account.
-4. In Keycloak, the `Betterfleet` realm ships a Microsoft identity provider wired to those credentials.
+Players sign in with a **BetterFleet account** registered on Keycloak (username/email + password) — the seeded realm has self-registration enabled. No external identity provider is required to run the stack.
+
+> The realm also ships a **Microsoft** identity provider, but it is **not operational** — Microsoft/Xbox login is not a supported method today (tracked in [#674](https://github.com/zelytra/BetterFleet/issues/674)). That's why the `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` in `.env` are left empty.
 
 > **Security — do this before going public.** The seeded realm's `application` client uses wildcard `redirectUris` / `webOrigins` (`*`) for convenience. Lock them to your real origins (`https://betterfleet.fr/*` and the desktop client's `https://tauri.localhost/*`) in the admin console, disable Direct Access Grants, and turn off permanent lockout. Keep regular backups of the `postgres-auth` volume.
 
