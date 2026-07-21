@@ -4,7 +4,7 @@
 - [Home](Home)
 - [User Guide](User-Guide)
 - [FAQ & Troubleshooting](FAQ)
-- [Alliance (FR)](FR-Alliance-Sea-Of-Thieves)
+- [Alliance](Alliance-Sea-Of-Thieves) · [FR](FR-Alliance-Sea-Of-Thieves)
 
 **Developers**
 - [Architecture](Architecture)

@@ -13,7 +13,7 @@
 ### For players
 - **[User Guide](User-Guide)** — install, sign in, create or join a session, use the public session browser.
 - **[FAQ & Troubleshooting](FAQ)** — admin rights, antivirus warnings, "is this bannable?", detection issues.
-- **[Créer une alliance (FR)](FR-Alliance-Sea-Of-Thieves)** — le guide alliance, en français.
+- **[How to create an alliance](Alliance-Sea-Of-Thieves)** — the step-by-step alliance guide (also in [French](FR-Alliance-Sea-Of-Thieves)).
 
 ### For developers & self-hosters
 - **[Architecture](Architecture)** — how the pieces fit together and how server detection actually works.

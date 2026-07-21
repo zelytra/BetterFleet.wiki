@@ -1,6 +1,6 @@
 # Comment créer une alliance ?
 
-*(This guide is in French. English users: see the [User Guide](User-Guide).)*
+*(In English: [How to create an alliance](Alliance-Sea-Of-Thieves).)*
 
 ## Qu'est-ce qu'un serveur alliance sur Sea of Thieves ?
 
