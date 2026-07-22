@@ -34,9 +34,22 @@ This is the core loop:
 6. Once you load in, BetterFleet detects each player's server and **groups everyone who landed together** under the same server card — with the crew's **boat-size icon** (Sloop / Brigantine / Galleon).
 7. Not everyone together? Repeat from step 2 until the whole fleet shares one server.
 
-## 5. Settings
+## 5. In-game overlay
 
-From the app you can set: **auto-launch** on startup, **sound** on/off and volume, the **countdown macro**, your **boat size**, and your language. Preferences are saved locally.
+Press **Ctrl+Shift+O** (or tick **Settings → In-game overlay**) to open a small always-on-top window that mirrors the session **over the game**. Run *Sea of Thieves* in **borderless windowed** mode so it can stay on top.
+
+At a glance, in your app language:
+
+- **Server cards** — hash and region flag, with every pirate on them and their **Ready** state.
+- **Players without a server yet** are listed above the cards — you first, so your row is always in reach.
+- Click **your own Ready badge** in the overlay to toggle it, exactly like the button in the app.
+- During the launch **countdown** the overlay switches to the timer; the countdown sound keeps playing even while the game has the focus.
+
+Drag it by its header, resize it (the list scrolls when the session outgrows it) — it remembers its **position, size and screen** across restarts, and closes together with the app.
+
+## 6. Settings
+
+From the app you can set: **auto-launch** on startup, **sound** on/off and volume, the **countdown macro**, the **in-game overlay**, your **boat size**, and your language. Preferences are saved locally.
 
 ## Something wrong?
 

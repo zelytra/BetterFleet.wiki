@@ -4,6 +4,11 @@ This document lists the notable changes to BetterFleet across versions — new f
 
 ## Version History
 
+### Unreleased
+- **In-game overlay** (#671) — an always-on-top mini window over the game showing the live session: server cards (hash + region flag), every player's ready state, players still waiting for a server, and the launch countdown. Toggle with **Ctrl+Shift+O** or from the settings; drag it, resize it, and it remembers its position, size and screen across restarts. Renders in the app language.
+- The countdown **sound now plays even when the app is behind the game** — it is played natively, where Windows used to silence the hidden window's audio.
+- Dev: the public-sessions live stream no longer logs a mixed-content error in local development (it goes straight to polling there; production still streams).
+
 ### 2.0.0
 - **Public/private session browser** — sessions can now be listed publicly and joined straight from the app, with **no code to share**. Private sessions stay code-only.
 - **Session visibility** (public/private) and **renaming**, plus decorative session **banners**.
