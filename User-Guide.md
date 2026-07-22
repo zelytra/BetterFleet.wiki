@@ -49,7 +49,13 @@ Drag it by its header, resize it (the list scrolls when the session outgrows it)
 
 ## 6. Settings
 
-From the app you can set: **auto-launch** on startup, **sound** on/off and volume, the **countdown macro**, the **in-game overlay**, your **boat size**, and your language. Preferences are saved locally.
+From the app you can set: **auto-launch** on startup, **sound** on/off and volume, the **countdown macro**, the **in-game overlay**, your **boat size**, your language, and whether you contribute to the **anonymous alliance statistics** (on by default — see below). Preferences are saved locally.
+
+## 7. Alliance statistics
+
+**https://betterfleet.fr/statistics** shows how alliance forming actually goes across the community: overall convergence rate, average tries, the best hours to attempt one (day × hour heatmap, UTC), and a globe of where players are. Everything is **anonymous and aggregated** — each data point is just the outcome of one countdown (regions, servers found, success), never who was there.
+
+Prefer not to contribute? Untick **anonymous alliance statistics** in the app settings: sessions you host stop being counted.
 
 ## Something wrong?
 

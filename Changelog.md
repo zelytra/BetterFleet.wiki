@@ -6,6 +6,7 @@ This document lists the notable changes to BetterFleet across versions — new f
 
 ### Unreleased
 - **In-game overlay** (#671) — an always-on-top mini window over the game showing the live session: server cards (hash + region flag), every player's ready state, players still waiting for a server, and the launch countdown. Toggle with **Ctrl+Shift+O** or from the settings; drag it, resize it, and it remembers its position, size and screen across restarts. Renders in the app language.
+- **Anonymous alliance statistics + public dashboard** (#673) — each countdown's outcome is recorded anonymously (regions, servers, success — never who), and **betterfleet.fr/statistics** shows the convergence rate, the best hours to form an alliance (day × hour heatmap) and a 3D globe of player regions. An **opt-out** checkbox in the app settings stops your hosted sessions from being counted.
 - The countdown **sound now plays even when the app is behind the game** — it is played natively, where Windows used to silence the hidden window's audio.
 - Dev: the public-sessions live stream no longer logs a mixed-content error in local development (it goes straight to polling there; production still streams).
 
