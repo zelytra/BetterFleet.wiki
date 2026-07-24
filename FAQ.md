@@ -35,11 +35,11 @@ The server card's flag is the **datacenter region** of the game server (from geo
 
 ## Do all of us need BetterFleet?
 
-Yes — every PC player who wants to be detected runs their own copy. Console-only players can't run the Windows app, but can still join the alliance by syncing to the shared countdown (e.g. over voice).
+Every **PC** player who wants to be detected runs their own copy. **Console** players (Xbox / PlayStation) don't install anything — a PC crewmate invites them and they join the lobby from a phone browser (new in 2.2). See the [User Guide](User-Guide#5-console-players-join-from-a-phone).
 
 ## How do I sign in, and what about my password?
 
-You sign in with a **BetterFleet account** you create on first launch (username / email + password) — it's separate from your Xbox login. There's no self-service password reset yet, so for account or password help, reach out on [Discord](https://discord.gg/eSvjV7cJ3e).
+You sign in with a **BetterFleet account** you create on first launch (username / email + password) — it's separate from your Xbox login. Forgot your password? Use **"Forgot password?"** on the sign-in screen to reset it by email. Still stuck? Reach out on [Discord](https://discord.gg/eSvjV7cJ3e).
 
 ## Which platforms are supported?
 

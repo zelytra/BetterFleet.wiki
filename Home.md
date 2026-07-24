@@ -23,5 +23,7 @@
 
 ---
 
-## What's new in 2.0
-Public/private **sessions browser** (find and join a crew with no code), session **visibility** and **renaming**, session **banners**, per-player **boat-size icons**, and a rebuilt, more reliable **server-detection** engine. See the [Changelog](Changelog).
+## What's new in 2.2
+**Console players can join from a phone** (no PC, no account), a shareable **"alliance formed" recap card**, **Discord Rich Presence**, a **"best time to try"** hint in the lobby, a rebindable **overlay shortcut**, and a **guided diagnostic** when detection stalls. See the [Changelog](Changelog).
+
+Earlier, **2.0** brought the public/private **sessions browser** (join a crew with no code), session **visibility**, **renaming** and **banners**, per-player **boat-size icons**, and a rebuilt **server-detection** engine.
