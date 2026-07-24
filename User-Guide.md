@@ -36,7 +36,7 @@ This is the core loop:
 
 ## 5. In-game overlay
 
-Press **Ctrl+Shift+O** (or tick **Settings → In-game overlay**) to open a small always-on-top window that mirrors the session **over the game**. Run *Sea of Thieves* in **borderless windowed** mode so it can stay on top.
+Press **Ctrl+Shift+O** (or tick **Settings → In-game overlay**) to open a small always-on-top window that mirrors the session **over the game**. Run *Sea of Thieves* in **borderless windowed** mode so it can stay on top. Prefer a different key combination? Rebind the shortcut in **Settings → In-game overlay**.
 
 At a glance, in your app language:
 
@@ -49,7 +49,7 @@ Drag it by its header, resize it (the list scrolls when the session outgrows it)
 
 ## 6. Settings
 
-From the app you can set: **auto-launch** on startup, **sound** on/off and volume, the **countdown macro**, the **in-game overlay**, your **boat size**, your language, and whether you contribute to the **anonymous alliance statistics** (on by default — see below). Preferences are saved locally.
+From the app you can set: **auto-launch** on startup, **sound** on/off and volume, the **countdown macro**, the **in-game overlay** (and its **keyboard shortcut**), **Discord Rich Presence** on/off, your **boat size**, your language, and whether you contribute to the **anonymous alliance statistics** (on by default — see below). Preferences are saved locally.
 
 ## 7. Alliance statistics
 

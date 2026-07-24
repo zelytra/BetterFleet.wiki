@@ -5,7 +5,13 @@ This document lists the notable changes to BetterFleet across versions — new f
 ## Version History
 
 ### Unreleased
-- **In-game overlay** (#671) — an always-on-top mini window over the game showing the live session: server cards (hash + region flag), every player's ready state, players still waiting for a server, and the launch countdown. Toggle with **Ctrl+Shift+O** or from the settings; drag it, resize it, and it remembers its position, size and screen across restarts. Renders in the app language.
+- **In-game overlay** (#671) — an always-on-top mini window over the game showing the live session: server cards (hash + region flag), every player's ready state, players still waiting for a server, and the launch countdown. Toggle with **Ctrl+Shift+O** (or your own shortcut — see below) or from the settings; drag it, resize it, and it remembers its position, size and screen across restarts. Renders in the app language.
+- **Configurable overlay shortcut** (#687) — rebind the overlay toggle from the settings to any key combination you like; the default stays Ctrl+Shift+O.
+- **Discord Rich Presence** (#684) — while you're in a session, your Discord shows what you're up to ("Lobby — 3/4 ready", "Countdown — raising anchors!"). Private session codes are never exposed. Turn it off from the settings.
+- **"Best time to try" hint** (#683) — the lobby suggests the hours when alliances converge most often, drawn from the anonymous statistics and shown in your local time.
+- **Guided diagnostic** (#688) — if the app stays in game without detecting a server for a while, it offers, once, to run the traffic capture for you and pre-fill a report — no digging through the Reports screen.
+- **What's-new after an update** (#686) — after the app auto-updates, a modal shows the new release's changelog once, so you actually see what changed.
+- **Tidier settings** (#694) — the General section is realigned so the fields and toggles line up on every window width.
 - **Website: real mobile version** (#670) — phones and tablets get a design of their own instead of a squeezed desktop: sticky header with a full-screen menu, phone-appropriate hero actions, a compact stats band, stacked discover cards, a readable ✓/✗ comparison table, a "copy the download link" card, and a footer a third of its former height. Roughly a third less scrolling, no horizontal overflow at any width.
 - **Anonymous alliance statistics + public dashboard** (#673) — each countdown's outcome is recorded anonymously (regions, servers, success — never who), and **betterfleet.fr/statistics** shows the convergence rate, the best hours to form an alliance (day × hour heatmap) and a 3D globe of player regions. An **opt-out** checkbox in the app settings stops your hosted sessions from being counted.
 - The countdown **sound now plays even when the app is behind the game** — it is played natively, where Windows used to silence the hidden window's audio.
