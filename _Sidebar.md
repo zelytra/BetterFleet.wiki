@@ -8,6 +8,7 @@
 
 **Developers**
 - [Architecture](Architecture)
+- [Server Detection](Server-Detection)
 - [Developer Guide](Developer)
 - [Deployment](Deployment)
 - [Changelog](Changelog)

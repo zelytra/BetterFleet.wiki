@@ -57,3 +57,5 @@ This design fixes two opposite failures from the earlier heuristics:
 - **False merge** — different servers collapsed into one (they share a busy Azure host IP).
 
 The history and ground-truth captures live in issue **[#364](https://github.com/zelytra/BetterFleet/issues/364)**; the code is in `webapp/src-tauri/src/fetch_informations.rs` and `diagnostics.rs`, with the identity hash in the backend's `SotServer`.
+
+> **[Server Detection](Server-Detection)** walks the whole thing at implementation level — the raw socket, the ranking heuristics and their measured thresholds, the per-game accumulator and its state machine, and every failure mode the design defends against.
