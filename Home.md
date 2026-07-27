@@ -24,6 +24,8 @@
 ---
 
 ## What's new in 2.2
-**Console players can join from a phone** (no PC, no account), a shareable **"alliance formed" recap card**, **Discord Rich Presence**, a **"best time to try"** hint in the lobby, a rebindable **overlay shortcut**, and a **guided diagnostic** when detection stalls. See the [Changelog](Changelog).
+**Console players can join from a phone** (no PC, no account), a shareable **"alliance formed" recap card**, **Discord Rich Presence**, a **"best time to try"** hint in the lobby, a rebindable **overlay shortcut**, and a **guided diagnostic** when detection stalls.
+
+**2.2.1** adds self-service **password reset** ("Forgot password?" on the sign-in screen now mails you a link), a **copy-for-Discord** button on the recap card, and statistics that score each search against **what it was actually after** rather than one fixed bar. See the [Changelog](Changelog).
 
 Earlier, **2.0** brought the public/private **sessions browser** (join a crew with no code), session **visibility**, **renaming** and **banners**, per-player **boat-size icons**, and a rebuilt **server-detection** engine.

@@ -60,7 +60,7 @@ Drag it by its header, resize it (the list scrolls when the session outgrows it)
 
 ## 7. Settings
 
-From the app you can set: **auto-launch** on startup, **sound** on/off and volume, the **countdown macro**, the **in-game overlay** (and its **keyboard shortcut**), **Discord Rich Presence** on/off, the **alliance recap card** on/off (the "alliance formed" card shown when the crew converges), your **boat size**, your language, and whether you contribute to the **anonymous alliance statistics** (on by default — see below). Preferences are saved locally.
+From the app you can set: **auto-launch** on startup, **sound** on/off and volume, the **countdown macro**, the **in-game overlay** (and its **keyboard shortcut**), **Discord Rich Presence** on/off, the **alliance recap card** on/off (the "alliance formed" card shown when the crew converges), the **best-time hint** on/off (the "best window" suggestion in the lobby), your **boat size**, your language, and whether you contribute to the **anonymous alliance statistics** (on by default — see below). Preferences are saved locally.
 
 ## 8. Alliance statistics
 

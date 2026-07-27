@@ -5,7 +5,17 @@ This document lists the notable changes to BetterFleet across versions — new f
 ## Version History
 
 ### Unreleased
-- **Forgot-password flow** — the Keycloak sign-in theme now carries a branded password-reset page (and a styled "forgot password?" link on the login screen), so account recovery matches the rest of the app instead of falling back to Keycloak's default look.
+
+### 2.2.1
+- **Reset your own password** (#703) — "Forgot password?" on the sign-in screen now sends you a mail with a link to choose a new one. The reset pages carry the app's own design rather than Keycloak's default look, and the FAQ no longer tells you a lost password cannot be recovered.
+- **Share the alliance card** (#712) — the "alliance formed" card gains a **copy for Discord** button: one tap puts the whole result on the clipboard as a single pasteable line (crew size, tries, how long it took, the server's flag).
+- **The best-time hint can be turned off** (#713) — the lobby's "best window" suggestion now has its own setting, next to the recap card's. Switching it off also skips the statistics fetch behind it.
+- **Statistics scored against the goal** (#721) — a duo after two ships and a fleet chasing five were both graded on "did two meet?", which flatters the large searches: with more boats in the draw two always meet, even when the crew missed what it came for. **betterfleet.fr/statistics** now also reports how much of its own target each search reached, broken down by search size.
+- Fix: a disconnect landing at the wrong moment could abort the cleanup half-way and leave a **ghost player** in the crew list (#705).
+- Fix: on a phone, the end-of-countdown message ran off both edges of the screen — the localised "set sail!" phrase was being drawn at the size meant for a single digit (#710).
+- **Join a session from the phone menu** (#715) — the console guide told players they could come to the site and type their code, but nothing led there. The mobile menu now carries the entry, and the guide ends on a button.
+- Every page now starts at the top when you follow a link, instead of keeping the previous page's scroll position (#718).
+- Deploy: Keycloak was sizing its heap off the hypervisor's 62 GiB rather than the machine's 15.6 GiB, granting itself a 43 GiB ceiling and climbing without a plateau. The heap is now pinned in absolute terms (#711). Production also gained gzip and caching on the vitrine, health checks, log caps and loopback-bound ports (#704).
 
 ### 2.2.0
 - **Console players can join from their phone** (#682) — a PC crewmate hosts a session and taps **Invite console players** to share a link; Xbox/PlayStation players open it on a phone and join the lobby straight from the browser — live servers, ready state and the synced countdown — with **no PC and no account** needed. See the [User Guide](User-Guide#5-console-players-join-from-a-phone).
