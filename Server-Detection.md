@@ -68,46 +68,61 @@ flowchart TD
 
 ## 3. Layer 1 — Native capture (Rust)
 
+The two platforms locate the game and open the capture socket differently. The rest of the pipeline (flow aggregation and everything above it) is shared.
+
 ### 3.1 Finding the game and its sockets
 
-```rust
-let pid = find_pid_of("SoTGame.exe");   // sysinfo
-```
-`fetch_informations.rs:163`, `find_pid_of` at `:461`
-
-UDP ports owned by that PID, via `netstat2`, deduplicated:
+**Windows.** The process is literally `SoTGame.exe`, matched by name, and it owns its own sockets. The candidate ports are that PID's UDP local ports, read via `netstat2` and deduplicated:
 
 ```rust
-let sockets_info = get_sockets_info(
-    AddressFamilyFlags::IPV4 | AddressFamilyFlags::IPV6,
-    ProtocolFlags::UDP,
-)?;
-// filter: si.associated_pids.contains(target_pid) -> udp_si.local_port
-ports.into_iter().collect::<HashSet<u16>>()
+let pids  = find_pid_of("SoTGame.exe");   // sysinfo, by process name
+let ports = get_udp_connections(pid);     // netstat2: that PID's UDP local ports
 ```
-`fetch_informations.rs:387–411`
 
-### 3.2 The raw socket
+**Linux (Proton).** The Windows game runs under Wine, so its `comm` is `CrBrowserMain` / `GameThread` and its `exe` is the Wine loader; only the **command line** carries `.../SotGame.exe`. It is matched on `cmd()`, excluding the Unreal CEF helper subprocesses:
 
-To observe packets not addressed to us, a **RAW** socket is opened and put in promiscuous mode with
-the Windows `SIO_RCVALL` ioctl:
+```rust
+joined.contains("sotgame.exe")
+    && !joined.contains("unrealcefsubprocess")
+    && !joined.contains("--type=")        // cmd_is_sot_game()
+```
+
+Two Proton specifics shape the candidate port list:
+
+- **Many task PIDs.** The game exposes ~100 task PIDs that all share the `SotGame.exe` command line, and only one owns the UDP sockets; which one varies from read to read. So the candidate ports are the **union** of the UDP ports of *every* matching task PID, from a single socket-table scan (`udp_ports_owned_by`). Taking one PID made the set flap between the real ports and empty (slow lock, false "left the game").
+- **The wineserver.** Some of the game's sockets are attributed to its `wineserver`, so its ports are unioned in too. The wineserver is the process named `wineserver` sharing the game's parent in the Proton tree (`reaper > srt-bwrap > pv-adverb > { game, wineserver, ... }`), with a closest-shared-ancestor fallback (`resolve_wineserver`).
+
+### 3.2 The capture socket
+
+Both platforms open a promiscuous capture and feed the **same** decoder and aggregator (`parse_game_flow` + `FlowAggregator`, in the `better_fleet_netcap` crate). The socket mechanism and its privilege requirement differ.
+
+**Windows.** A **RAW** socket put in promiscuous mode with the `SIO_RCVALL` ioctl:
 
 ```rust
 let socket = Socket::new(domain, Type::RAW, Some(Protocol::UDP))?;
 socket.set_nonblocking(true)?;
 socket.bind(&sock_addr)?;
-// then: WSAIoctl(fd, SIO_RCVALL /* 0x98000001 */, &1u32, ...)
+// then: WSAIoctl(fd, SIO_RCVALL /* 0x98000001 */, &1u32, ...)   // create_raw_socket
 ```
-`fetch_informations.rs:501–531` (`create_raw_socket`), `:475–498` (`enter_promiscuous`)
 
-> **This is exactly where two user-visible constraints come from.** Windows requires
-> **administrator elevation** to open a promiscuous raw socket (hence the app running as admin), and
-> that same signature — a packet sniffer — is what occasionally trips heuristic **antivirus** alerts.
+> **Two user-visible constraints come from this.** Windows requires **administrator elevation** to open a promiscuous raw socket (hence the app running as admin), and that same signature (a packet sniffer) occasionally trips heuristic **antivirus** alerts.
+
+**Linux.** An **`AF_PACKET` / `SOCK_DGRAM`** socket, which the kernel only allows for a process holding the `CAP_NET_RAW` capability:
+
+```rust
+Socket::new(Domain::PACKET, Type::DGRAM, Some(protocol /* ETH_P_ALL */))?   // capture_af_packet
+```
+
+To avoid granting that capability to the whole Tauri/webkit GUI, the capture runs in a **small, privilege-separated helper**, `betterfleet-netcap`: the app spawns it with the candidate ports, it captures for the window, prints the ranked flows as JSON, and exits. **Only the helper holds `CAP_NET_RAW`; the GUI stays unprivileged.** The `.deb` and AUR packages grant the capability to the helper at install, and in dev `npm run tauri:dev` setcaps it (see [Developer > Linux desktop client](Developer#linux-desktop-client)). If the helper is missing, the app falls back to an in-process capture.
+
+Unlike the Windows per-interface fan-out, one `AF_PACKET` socket sees **every interface at once**, and `SOCK_DGRAM` makes the kernel **strip the link-layer header**, so each datagram arrives network-layer-first, which is exactly what `parse_game_flow` expects. No administrator elevation, and no antivirus surface.
 
 ### 3.3 Capture window and flow aggregation
 
-The interface carrying game traffic is unknown, so `capture_flows` resolves every local IP and runs
-**one sniffer per interface**, all feeding a shared `Arc<Mutex<FlowAggregator>>`:
+The interface carrying game traffic is unknown, so on **Windows** `capture_flows` resolves every local
+IP and runs **one sniffer per interface**, all feeding a shared `Arc<Mutex<FlowAggregator>>`; on
+**Linux** the helper's single `AF_PACKET` socket already covers every interface (see 3.2). Both then
+aggregate identically:
 
 ```rust
 pub async fn capture_flows(game_ports: Vec<u16>, window: Duration) -> Vec<FlowStat>
