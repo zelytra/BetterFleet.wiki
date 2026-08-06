@@ -18,7 +18,7 @@ The project has four parts:
 - **Node 20** + npm
 - **Rust** (stable toolchain) — only needed to build/run the desktop client
 - **Docker** + Docker Compose — for Keycloak + Postgres in dev
-- **Windows or Linux** to run the desktop client. Server detection uses raw sockets, so on Linux it needs the `CAP_NET_RAW` capability in dev (see [Linux desktop client](#linux-desktop-client))
+- **Windows or Linux** to run the desktop client. Server detection uses raw sockets; on Linux `tauri:dev` grants a small capture helper the `CAP_NET_RAW` capability for you (see [Linux desktop client](#linux-desktop-client))
 
 ## Run in dev mode
 
@@ -58,22 +58,30 @@ Lint & format live under `npm run lint:check` / `npm run prettier:check` in `web
 
 ## Linux desktop client
 
-The desktop client runs on Linux (X11, or Wayland through XWayland). One extra setup step is needed in development because server detection sniffs the game's UDP traffic through an `AF_PACKET` socket, which the kernel only allows for a process holding the `CAP_NET_RAW` capability. That same capture powers both the live server detection and the network scan in the app's **Help** tab.
+The desktop client runs on Linux (X11, or Wayland through XWayland). Server detection sniffs the game's UDP traffic through an `AF_PACKET` socket, which the kernel only allows for a process holding the `CAP_NET_RAW` capability. To keep the GUI unprivileged, that capture runs in a small dedicated helper, `betterfleet-netcap`, and only the helper holds the capability. The same capture powers both the live server detection and the network scan in the app's **Help** tab.
 
-After building the client at least once, grant the capability to the compiled binary:
+### In development it is automatic
+
+`npm run tauri:dev` builds the helper and grants it the capability on every start (via `webapp/scripts/netcap-dev.mjs`), so there is nothing to link by hand. Doing it each start is what keeps it working, since the capability does not survive a Cargo relink. The step runs `sudo setcap`, so the first launch asks for your password (or fingerprint).
+
+To skip that prompt, add a NOPASSWD sudoers rule scoped to just this command (run it from the repository root so `$PWD` resolves correctly):
 
 ```sh
-sudo setcap cap_net_raw+ep webapp/src-tauri/target/debug/better_fleet
-getcap  webapp/src-tauri/target/debug/better_fleet   # expect: ... cap_net_raw=ep
+echo "$USER ALL=(root) NOPASSWD: $(command -v setcap) cap_net_raw+ep $PWD/webapp/src-tauri/target/debug/betterfleet-netcap" | sudo tee /etc/sudoers.d/betterfleet-netcap >/dev/null
+sudo chmod 440 /etc/sudoers.d/betterfleet-netcap
+sudo visudo -cf /etc/sudoers.d/betterfleet-netcap   # must print: parsed OK
 ```
 
-Then run `npm run tauri:dev` as usual.
+The GUI binary (`better_fleet`) is never granted the capability. If the setcap step fails nothing crashes: the app falls back to an in-process capture, and if that also lacks the capability the socket fails with `EPERM`, so detection just reports no server. You can grant it by hand at any time:
 
-**Re-apply it after every Rust rebuild.** The capability is attached to the binary file, so when Cargo relinks (any change under `webapp/src-tauri/`) it is dropped and has to be set again. A frontend-only change (Vue/TS) does not relink the binary, so it survives. For a bundled build the path is `target/release/better_fleet` instead.
+```sh
+sudo setcap cap_net_raw+ep webapp/src-tauri/target/debug/betterfleet-netcap
+getcap  webapp/src-tauri/target/debug/betterfleet-netcap   # expect: ... cap_net_raw=ep
+```
 
-Without the capability nothing crashes: opening the socket fails with `EPERM`, the capture logs the error and returns no flows, so detection simply reports no server and the Help-tab scan shows zero packets.
+### End users
 
-End users never run `setcap`. The production model (issue #726) keeps the application unprivileged and grants the capability to a small dedicated capture helper through the package's post-install step, so installing the `.deb` or the AUR package is all a user has to do.
+End users never run `setcap`. The `.deb` ships the helper at `/usr/bin/betterfleet-netcap` and grants it the capability from its post-install script, and the AUR package does the same from an install scriptlet. So installing the `.deb` or the AUR package is all a user has to do, and the GUI still runs unprivileged.
 
 ## Contributing (pull requests)
 
