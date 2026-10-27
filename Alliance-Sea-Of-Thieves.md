@@ -12,7 +12,7 @@ To form an alliance, several crews have to end up **on the same server**. The ke
 
 ## Step by step with BetterFleet
 
-1. **Sign in.** Open BetterFleet, create a BetterFleet account (username + password) and sign in.
+1. **Sign in.** Open BetterFleet (Windows or Linux) and click **Sign in**: the page opens in your browser, where you create a BetterFleet account (username + password) or sign in. Console players skip this: they join from a phone with the session code (see the [User Guide](User-Guide#5-console-players-join-from-a-phone)).
 
 2. **Get into a group.** Two ways to regroup:
    - **Public session (new in 2.0)** — open the **session browser** and join a crew from the list, **with no code**.

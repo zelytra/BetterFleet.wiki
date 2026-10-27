@@ -6,6 +6,67 @@ This document lists the notable changes to BetterFleet across versions — new f
 
 ### Unreleased
 
+### 2.4.13
+- **Smooth lobby** (#919): a crewmate joining the session fades in, and one leaving fades out where they stood while the rows below glide up, instead of the whole list jumping. Landing on a server moves your row into the server's block the same way. Motion is off if your system asks for reduced motion.
+
+### 2.4.12
+- **No more crash on Windows shutdown** (#918, closes #838): the app moves to Tauri 2.12, whose windowing layer (tao 0.37) exits cleanly when Windows or an installer asks it to close, instead of panicking with "cannot move state from Destroyed".
+- Website: betterfleet.fr now sends **HSTS**, and a **Content-Security-Policy** in report-only mode, a first step before enforcing it (#915).
+
+### 2.4.11
+- Fix: the public sessions list could answer an error for a moment while a session was being created (#910).
+- Project: a **security policy** (report vulnerabilities privately, see [SECURITY.md](https://github.com/zelytra/BetterFleet/blob/master/SECURITY.md)), issue forms, a pull request template, a **contributing guide** and a **code of conduct** (#911, #912).
+
+### 2.4.10
+- Detection: when your next game puts you back on the **same session server** as the previous one, it now resolves in seconds instead of waiting out a full minute (#907).
+
+### 2.4.8 and 2.4.9
+- **Attempt count in the overlay** (#901): the overlay header shows how many tries the session has taken, next to the shortcut, and keeps showing it through the countdown (#904 restored the space before the number).
+- Security: cleared the three dependency alerts Dependabot could not fix on its own (#905).
+
+### 2.4.5 to 2.4.7
+- Fix: a join code with a **stray space** (pasted from Discord, say) no longer locks you out of a live session (#889).
+- Fix: one bug report per click, and the guided diagnostic now knows whether a game is actually running (#886); it also withdraws its offer once detection resolves (#894).
+- Detection: a burst of traffic right after joining is no longer mistaken for a new game (#895).
+- i18n: the strings that were still in English in the eleven non-French languages are translated (#897).
+- Deploy: database backups fixed (#880, #885).
+
+### 2.4.1 to 2.4.4
+- Fix: a connection that died silently (Wi-Fi drop, laptop resume) no longer locks you out of **your own session** when you reconnect (#874).
+- Fix: an empty session can no longer be left behind in the public list after a backend restart (#877).
+- Detection: after a server switch, only the previous game's flows are ignored, never the new one's (#875); a capture with no game ports is skipped instead of reported twice (#857).
+- Client: closes its previous connection properly and survives an update that dropped you (#861); backend fixes for duplicate joins, leaked tokens and threads (#863), and statistics counted atomically (#870).
+- Website: languages other than English are no longer indexed as English, and /statistics has its own page identity (#862, #867).
+- Deploy: the compose stack now **backs up both databases** itself (#866).
+
+### 2.4.0
+- **No more administrator prompt at launch on Windows** (#843, #844, #851): packet capture now lives in a small Windows service, **BetterFleet Capture**, installed with the app. The app itself runs as a normal user, so you only see one UAC prompt **when installing or updating**. If the service is missing or out of date, the app shows a banner telling you to re-run the installer instead of failing silently.
+- **Installed for all users** (#845): the installer now puts BetterFleet in `C:\Program Files\BetterFleet`. The first update moves a 2.3.x install there automatically; your settings are kept.
+- **Sign in through your browser** on every platform (#814): BetterFleet opens the sign-in page in your system browser and keeps you signed in across restarts. If the usual local port is busy it tries two more (#829), and the success page speaks your language (#824).
+- Detection: a quiet moment from the game host no longer wipes the server you were on, so a false "left the game" resumes on the same server instead of re-rolling a new one (#834); detection also works when only incoming traffic is visible (#840).
+- Fix: the automatic "Raise the Anchor" click lands on the right spot of the game's window (#828).
+- Statistics: the whole alliance dashboard now uses one denominator (#847).
+- Website: the reports page is paginated, newest first (#825).
+
+### 2.3.1 to 2.3.3
+- **The in-app updater is back** (#799): lost in the Tauri v2 migration, it checks for updates at launch again and offers to install them.
+- **Guided diagnostic when the game shows no network sockets at all** (#808), and diagnostics now carry raw packet counts, the client version and your username so a report can be followed up (#800, #804, #807). Reports also ping the team's Discord (#794).
+- Linux: fixed the window turning **black** until relaunch on some graphics setups (#806).
+- Fix: the **copy** buttons work on Linux (#810); a failed token refresh no longer replays an expired login (#805).
+- Statistics: daily activity, tries-to-alliance, server regions and downloads per day, with a time range picker (#786, #796, #797).
+
+### 2.3.0
+- **BetterFleet runs on Linux** (#735 to #776): Debian/Ubuntu (`.deb`), Fedora (`.rpm`) and Arch (pacman package), all from the [releases](https://github.com/zelytra/BetterFleet/releases) and the website's download page, which detects your OS (#738, #764). Server detection works under **Proton** (#725), using a tiny capture helper that is the only part holding network capture rights; the packages set it up for you (#726).
+  - On Linux the automatic "Raise the Anchor" click is **off**: Wayland blocks synthetic clicks, so the app tells you to click it yourself (#753, #755). The overlay stays above the game on X11 (#731).
+- **The desktop app moves to Tauri v2** (#735), the base of the Linux port.
+- **Eight more languages** (#778): Russian, Simplified Chinese, Japanese, Ukrainian, Hindi, Korean, Brazilian Portuguese and Polish, with German, Spanish and Italian redone: BetterFleet now speaks 13 languages.
+- Windows: one installer (NSIS); the MSI is gone (#757).
+- Fix: exported logs are the newest lines, not the oldest (#790), and the diagnostic capture is attached to the bug report (#787).
+
+### 2.2.2
+- **Rewritten Discover page** on the website, built around forming an alliance (#722), and a loading screen that only shows when the wait is real (#723).
+- Fix: a mistyped join code no longer kicks you out of the session you were in (#734).
+
 ### 2.2.1
 - **Reset your own password** (#703) — "Forgot password?" on the sign-in screen now sends you a mail with a link to choose a new one. The reset pages carry the app's own design rather than Keycloak's default look, and the FAQ no longer tells you a lost password cannot be recovered.
 - **Share the alliance card** (#712) — the "alliance formed" card gains a **copy for Discord** button: one tap puts the whole result on the clipboard as a single pasteable line (crew size, tries, how long it took, the server's flag).

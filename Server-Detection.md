@@ -49,7 +49,7 @@ world instance** (measured: four players on different ships, one server, all on
 flowchart TD
     A["SoTGame.exe"] --> B["find_pid_of()"]
     B --> C["get_udp_connections(pid)<br/>netstat2"]
-    C --> D["create_raw_socket()<br/>SIO_RCVALL promiscuous"]
+    C --> D["run_capture()<br/>Windows service / Linux helper"]
     D --> E["capture_flows(ports, 2s)"]
     E --> F["parse_game_flow()<br/>etherparse to FlowStat"]
     F --> G{"pick_server_flow<br/>>= 25 pkts"}
@@ -105,7 +105,21 @@ socket.bind(&sock_addr)?;
 // then: WSAIoctl(fd, SIO_RCVALL /* 0x98000001 */, &1u32, ...)   // create_raw_socket
 ```
 
-> **Two user-visible constraints come from this.** Windows requires **administrator elevation** to open a promiscuous raw socket (hence the app running as admin), and that same signature (a packet sniffer) occasionally trips heuristic **antivirus** alerts.
+Windows only grants that socket to an **elevated** process. Since 2.4.0 (#843, #844, #851) the
+capture therefore runs in a Windows service, **`BetterFleetCapture`**
+(`betterfleet-capture-service.exe`, LocalSystem, installed and repaired by the NSIS installer), and
+the app asks it for each window over a **versioned named pipe** (`netcap/src/service_ipc.rs`). The
+pipe is locked down against its local attack surface (no network logon, one validated request per
+connection, a capped port list). The GUI itself runs `asInvoker`, so UAC only appears when the
+installer runs. If the service is missing, stopped or from another version, the app surfaces a
+**repair banner** ("re-run the installer") rather than failing silently; an app launched as
+administrator still falls back to an in-process capture.
+
+Two field lessons on this socket: `SIO_RCVALL` can deliver **received packets only**, never the
+locally sent ones, so the session flow is resolved from receive-only captures too (#837, #840); and
+the read loop treats `WSAEMSGSIZE` and `WSAECONNRESET` as recoverable, since a promiscuous raw
+socket raises them routinely. The packet-sniffer signature still trips heuristic **antivirus**
+alerts now and then; it is the service that gets flagged now, not the app.
 
 **Linux.** An **`AF_PACKET` / `SOCK_DGRAM`** socket, which the kernel only allows for a process holding the `CAP_NET_RAW` capability:
 
@@ -113,21 +127,23 @@ socket.bind(&sock_addr)?;
 Socket::new(Domain::PACKET, Type::DGRAM, Some(protocol /* ETH_P_ALL */))?   // capture_af_packet
 ```
 
-To avoid granting that capability to the whole Tauri/webkit GUI, the capture runs in a **small, privilege-separated helper**, `betterfleet-netcap`: the app spawns it with the candidate ports, it captures for the window, prints the ranked flows as JSON, and exits. **Only the helper holds `CAP_NET_RAW`; the GUI stays unprivileged.** The `.deb` and AUR packages grant the capability to the helper at install, and in dev `npm run tauri:dev` setcaps it (see [Developer > Linux desktop client](Developer#linux-desktop-client)). If the helper is missing, the app falls back to an in-process capture.
+To avoid granting that capability to the whole Tauri/webkit GUI, the capture runs in a **small, privilege-separated helper**, `betterfleet-netcap`: the app spawns it with the candidate ports, it captures for the window, prints the ranked flows as JSON, and exits. **Only the helper holds `CAP_NET_RAW`; the GUI stays unprivileged.** The `.deb`, `.rpm` and pacman packages grant the capability to the helper at install, and in dev `npm run tauri:dev` setcaps it (see [Developer > Linux desktop client](Developer#linux-desktop-client)). If the helper is missing, the app falls back to an in-process capture.
 
 Unlike the Windows per-interface fan-out, one `AF_PACKET` socket sees **every interface at once**, and `SOCK_DGRAM` makes the kernel **strip the link-layer header**, so each datagram arrives network-layer-first, which is exactly what `parse_game_flow` expects. No administrator elevation, and no antivirus surface.
 
 ### 3.3 Capture window and flow aggregation
 
-The interface carrying game traffic is unknown, so on **Windows** `capture_flows` resolves every local
-IP and runs **one sniffer per interface**, all feeding a shared `Arc<Mutex<FlowAggregator>>`; on
-**Linux** the helper's single `AF_PACKET` socket already covers every interface (see 3.2). Both then
-aggregate identically:
+Both backends live in one Tauri-free crate, `better_fleet_netcap` (`webapp/src-tauri/netcap/`),
+behind a single blocking entry point, `run_capture(game_ports, window)`. It has no async runtime on
+purpose: that is what lets a service or a privileged helper host it. The interface carrying game
+traffic is unknown, so on **Windows** it opens **one sniffer per local interface**, all feeding one
+aggregator; on **Linux** the helper's single `AF_PACKET` socket already covers every interface (see
+3.2). The GUI reaches it through `capture_flows` (`diagnostics.rs`), which picks the backend (the
+service's pipe, the helper, or in-process) and keeps the blocking capture off the async runtime:
 
 ```rust
 pub async fn capture_flows(game_ports: Vec<u16>, window: Duration) -> Vec<FlowStat>
 ```
-`diagnostics.rs:192–222`, `sniff_interface` at `:150–187`
 
 Each raw IP packet is decoded with `etherparse`; direction comes from which side owns a game port:
 
@@ -138,7 +154,7 @@ if game_ports.contains(&source_port) {
     Some((destination_port, source_ip, source_port, true))       // inbound
 } else { None }
 ```
-`diagnostics.rs:118–146` (`parse_game_flow`)
+`parse_game_flow` in `netcap/src/lib.rs`
 
 Packets aggregate into **flows**, keyed by `(local_port, remote_ip, remote_port)`:
 
@@ -156,10 +172,10 @@ pub struct FlowStat {
     pub last_seen_ms: u64,
 }
 ```
-`diagnostics.rs:21–34`, `is_plausible_sot_port` at `fetch_informations.rs:29–31`
+`FlowStat` and `is_plausible_sot_port` in `netcap/src/lib.rs`
 
 Sorting is **fully deterministic** — packets, then bytes, then local port — so no downstream decision
-ever depends on `HashMap` iteration order (`diagnostics.rs:104–113`).
+ever depends on `HashMap` iteration order (the aggregator's sort, in `netcap/src/lib.rs`).
 
 ---
 
@@ -174,33 +190,45 @@ pub fn pick_server_flow(flows: &[FlowStat], min_packets: u32) -> Option<&FlowSta
         .max_by(|a, b| a.packets.cmp(&b.packets).then(a.bytes.cmp(&b.bytes)))
 }
 ```
-`diagnostics.rs:230–235`
+`pick_server_flow` in `diagnostics.rs`
 
 Its presence **is** the "in a game" signal. Its IP is never published as an identity.
 
 ### 4.2 Session coordinator — identity
 
-Four cumulative filters isolate the coordinator:
+Five cumulative filters isolate the coordinator:
 
 ```rust
-pub fn pick_session_flow(flows: &[FlowStat], min_packets: u32) -> Option<&FlowStat> {
-    let host = pick_server_flow(flows, 1);              // the host, to exclude
+pub fn pick_session_flow_excluding(flows, min_packets, excluded_local_port) -> Option<&FlowStat> {
+    let host = pick_server_flow(flows, 1);                       // the host, to exclude
+    let receive_only = capture_is_receive_only(flows);           // no outbound packet at all
     flows.iter()
         .filter(|f| {
             f.plausible_sot_port
-                && f.packets >= min_packets                      // (1) noise floor
-                && f.inbound > 0 && f.outbound > 0               // (2) bidirectional
-                && host.map_or(true, |h| !std::ptr::eq(*f, h))   // (3) not the host itself
+                && f.packets >= min_packets                          // (1) noise floor
+                && f.inbound > 0 && (f.outbound > 0 || receive_only) // (2) bidirectional
+                && excluded_local_port != Some(f.local_port)         // (5) not on the game socket
+                && host.map_or(true, |h| !std::ptr::eq(*f, h))       // (3) not the host itself
                 && host.map_or(true, |h| f.packets.saturating_mul(4) <= h.packets)  // (4) sparse
         })
         .max_by(/* packets, bytes, local_port, remote_ip, remote_port */)
 }
 ```
-`diagnostics.rs:253–286`
+`pick_session_flow_excluding` in `diagnostics.rs`
 
 Each filter pays a specific debt:
 
-- **(2) Bidirectional** — a real coordinator always answers; a one-way probe does not.
+- **(2) Bidirectional**: a real coordinator always answers; a one-way probe does not. **Except on a
+  receive-only capture** (#837, #840): on some NIC/driver combinations, Wi-Fi especially, `SIO_RCVALL`
+  never delivers the locally sent packets, so *every* flow reads `outbound: 0` and requiring a return
+  leg rejected every candidate forever (one player, four launches, not one server detected in an
+  hour). A capture where not a single flow has an outbound packet is treated as receive-only; one
+  bidirectional flow anywhere proves it two-way.
+- **(5) Not on the game socket** (#832): the coordinator always lives on its own local socket. After
+  a Steam Datagram Relay reroute the game socket can hold **two** host-class flows, and the freshly
+  migrated one (a single window's volume) slipped under the ×4 cap and out-ranked the coordinator.
+  Live detection knows its game socket and bars it; the diagnostic report, which has no connection to
+  name, passes `None`.
 - **(4) The ×4 rule** — the coordinator is *sparse by definition*. Any flow within 4× of the host's
   volume is host-class traffic (typically the **previous** server's gameplay flow, caught in a window
   straddling a server switch). The margin is large: the corpus-worst coordinator (24 pkts/20 s) is
@@ -215,16 +243,40 @@ Each filter pays a specific debt:
 ## 5. Layer 3 — Accumulator and state machine
 
 A 2 s window is not enough: the coordinator can deliver **one packet every ~5 s** (live capture:
-4 packets in 20 s). The loop therefore accumulates windows **per game**, with four state variables:
+4 packets in 20 s). Detection therefore accumulates windows **per game**. Everything it remembers
+about the current game, and the rules for when any of it may be forgotten, live in one struct,
+`DetectionState` (`fetch_informations.rs`), whose `on_window` turns each capture window into a
+verdict the loop only interprets. That extraction (#832) is what makes the forgetting rules
+unit-testable: report #854 showed a client wiping and re-picking its identity **50 times** inside
+one continuous game, because a per-window packet floor was doubling as a liveness test.
 
-| State | Type | Role |
-|---|---|---|
-| `game_flows` | `HashMap<key, FlowStat>` | Flow accumulator for the current game |
-| `game_connection` | `Option<(String, u16)>` | Connection identity: **(host IP, LOCAL port)** |
-| `locked_session` | `Option<(u16, String, u16)>` | Locked coordinator endpoint = published identity |
-| `quarantine` | `HashSet<key>` | Flow keys of the **previous** game, to ignore |
+| Field | Role |
+|---|---|
+| `flows` | Flow accumulator for the current game |
+| `connection` | The game socket being accumulated for: **(host IP, LOCAL port)** |
+| `locked_session` | Locked coordinator endpoint = the published identity |
+| `quarantine` + `quarantine_born` | Flow keys of the **previous** game, ignored for up to `QUARANTINE_TTL_SECS` |
+| `identity_probation` | The previous game's locked identity, which its own traffic can release early |
+| `last_traffic` | Last instant the connection's socket showed any plausible traffic |
+| `fallen_back` | The status fell back to the menu; the identity is being held |
+| `pending_socket` | A different local port that cleared the host floor once, awaiting confirmation |
 
-`fetch_informations.rs:139–160`
+**The rules, in one place** (the struct's doc comment carries the same list):
+
+- **Identity is forgotten in exactly two cases**: the game process exits, or a **new game socket**
+  appears (a different local port clearing the host floor). Host silence never wipes it.
+- **Silence past the grace demotes the STATUS only.** The player is shown in the menu, but a false
+  exit resumes with the **same** server (`GameEvent::Resumed`) instead of re-rolling a fresh one.
+- **Liveness is judged on the game's socket, not on the floor.** Any plausible packet on the
+  connection's local port proves the game alive, however far under `MIN_SERVER_PACKETS` the window
+  dipped (#854's diagnostic: 1056 packets over 20 s on a flow the floor kept declaring absent).
+- **The host address may move mid-game**: same local port, new host IP is a Steam Datagram Relay
+  reroute (`GameEvent::HostMigrated`), not a new game. Only the label moves.
+- **A new local port is believed on the second consecutive window it clears the floor** (#892,
+  #895). The coordinator can burst past the floor right after a join; read as a fresh socket, that
+  burst fired a false new game and quarantined the real identity. A burst is one window, a host
+  sustains, so a socket change costs one window of confirmation. The socket the locked identity
+  lives on is never a candidate.
 
 ### 5.1 Why the local port identifies the game
 
@@ -238,18 +290,25 @@ under one shared card.
 
 The window that *reveals* a server switch was captured while the old socket was still open, so it
 carries the old host's teardown and the old coordinator's stragglers. Merged unfiltered, they would
-re-seed the freshly cleared accumulator:
+re-seed the freshly cleared accumulator. So at a confirmed socket change the previous game's flow
+keys are quarantined, the accumulator and the lock are cleared, and every later window is filtered
+through `drop_quarantined` before being merged.
 
-```rust
-quarantine = game_flows.keys().cloned().collect();
-game_flows.clear();
-locked_session = None;
-game_connection = Some(connection);
-// ... then on every window:
-let clean_window = drop_quarantined(&window_flows, &quarantine);
-crate::diagnostics::merge_flows(&mut game_flows, &clean_window);
-```
-`fetch_informations.rs:263–272`, `drop_quarantined` at `:119–128`, `merge_flows` at `diagnostics.rs:293–306`
+The quarantine is about **teardown, not about keys**, and both of its limits came from the field:
+
+- **It expires** after `QUARANTINE_TTL_SECS` (60 s). Teardown stragglers die within seconds; past
+  that the quarantine only costs, because the coordinator's local socket persists across servers and
+  a surviving coordinator's exact key would otherwise stay barred for the rest of the game.
+- **The previous identity gets a probation, not a sentence** (#906, #907). The game regularly puts
+  the player back on the **same** session server, and the new game's identity then carries the old
+  key. The key alone cannot tell that from teardown; persistence can. Past
+  `IDENTITY_PROBATION_SECS` (6 s, about three windows) the stragglers are gone, so a flow still
+  dripping on that key is the identity talking: it is released, checked against the **raw** window
+  (the filtered one cannot carry it) and before the filtering, so the very window that proves it
+  alive also counts. Report #1301: such rejoins took 68 to 80 s against 3 to 12 s for every other
+  join, all waiting out the full TTL.
+- Everything on the **dead game socket** keeps the full TTL: that socket is gone, so anything
+  still on it is an echo by definition.
 
 ### 5.3 The sticky lock
 
@@ -263,7 +322,7 @@ if locked_packets == 0 || candidate.packets >= locked_packets.saturating_mul(2) 
     Some(lock)   // keep it
 }
 ```
-`fetch_informations.rs:76–114` (`update_session_lock`)
+`update_session_lock` in `fetch_informations.rs`
 
 A window with no candidate **keeps** the lock: the coordinator duty-cycles, and identity is not a
 liveness signal — the host flow is.
@@ -277,12 +336,17 @@ stateDiagram-v2
     Started --> MainMenu : UDP ports, no host flow
     MainMenu --> InGame_resolving : host flow >= 25 pkts
     InGame_resolving --> InGame_locked : coordinator locked
-    InGame_locked --> InGame_resolving : new connection (quarantine + reset)
-    InGame_locked --> MainMenu : host silent > 12s
-    InGame_resolving --> MainMenu : host silent > 12s
-    InGame_locked --> Closed : process gone
-    MainMenu --> Closed : process gone
+    InGame_locked --> InGame_resolving : new socket, confirmed on 2 windows (quarantine + reset)
+    InGame_locked --> FellBack : socket silent > 12s (identity held)
+    InGame_resolving --> FellBack : socket silent > 12s
+    FellBack --> InGame_locked : same socket clears the floor again (Resumed)
+    FellBack --> InGame_resolving : new socket (quarantine + reset)
+    InGame_locked --> Closed : process gone (identity wiped)
+    FellBack --> Closed : process gone (identity wiped)
 ```
+
+`FellBack` is shown to the player and the fleet as the main menu; the difference is that the
+identity is still there, so a false exit comes back on the same server card.
 
 > **Central invariant.** Until the coordinator resolves, the app publishes `InGame` with an **empty
 > IP** — never the host's. The engine would rather show **no server** than a possibly wrong one,
@@ -293,33 +357,39 @@ stateDiagram-v2
 - **Host-silent windows still count.** Under the 12 s grace the window is merged anyway: the
   coordinator drips a packet every 2.5–5 s and the host is known to gap — discarding those windows
   would throw away exactly the packets the identity is waiting for. If the lock completes during a
-  gap, the identity is published immediately (`fetch_informations.rs:334–362`).
+  gap, the identity is published immediately (`WindowOutcome::Holding` carries it).
 - **An empty socket table mid-game does not regress the state.** `get_udp_connections` also returns
   an empty list **on error**; regressing to `Started` would make the player leave and rejoin the
-  server — a fleet-visible flap from one failed netstat call. `InGame` is held and the 12 s grace
-  decides (`fetch_informations.rs:193–230`).
+  server, a fleet-visible flap from one failed netstat call. `InGame` is held and the 12 s grace
+  decides (`SocketlessOutcome`). A game that shows **no** UDP socket cycle after cycle feeds the
+  frontend's socketless watchdog instead, which offers the guided diagnostic (#808).
 
 ---
 
 ## 6. Layer 4 — Client-side sync
 
-The frontend polls the native state **every 400 ms** and feeds a pure sync function:
+The frontend polls the native state **every 400 ms** (`FleetMenuNavigator.vue`) and runs one tick
+of `pollGameTick` (`GamePoll.ts`), which feeds a pure sync function and the watchdogs:
 
 ```ts
-setInterval(() => {
-  invoke("get_game_object").then((response: any) => {
-    const rustSotServer: RustSotServer = {
-      status: Utils.parseRustPlayerStatus(response.status),
-      ip: response.ip,
-      port: response.port,
-    };
-    syncGameState(rustSotServer, UserStore.player, UserStore.player.fleet);
-  });
-}, 400);
+const response: any = await invoke("get_game_object");
+const rustSotServer: RustSotServer = {
+  status: Utils.parseRustPlayerStatus(response.status),
+  ip: response.ip,
+  port: response.port,
+  noUdpCycles: response.noUdpCycles ?? 0,
+};
+syncGameState(rustSotServer, UserStore.player, UserStore.player.fleet);
+observeDetection(UserStore.player);          // silent detection -> guided diagnostic offer (#688)
+observeSocketless(rustSotServer, UserStore.player);  // no UDP socket for minutes (#808)
+observeCaptureHealth(response.captureHealth ?? "ok", performance.now());  // repair banner (#819)
+observeConvergence(UserStore.player);        // "alliance formed" card (#685)
 ```
-`FleetMenuNavigator.vue:37–53`, command `get_game_object` at `main.rs:367`
 
-`syncGameState` encodes four invariants (`GameSync.ts:14–75`):
+The tick **never rejects** (#859): the interval fires it fire-and-forget, so any IPC hiccup is
+caught and logged at most once in a while, instead of an unhandled rejection 2.5 times a second.
+
+`syncGameState` encodes four invariants (`GameSync.ts`):
 
 1. The server is (re)joined on first detection **and** whenever `ip:port` changes.
 2. Switching servers **leaves the previous one first** — otherwise the player is in two servers at
@@ -378,7 +448,10 @@ takes seconds or times out. Location and country code are broadcast when they la
 | `CAPTURE_WINDOW_MS` | 2000 | Coordinator may give one packet per ~5 s; short window + high duty cycle to not miss it |
 | `MIN_SERVER_PACKETS` | 25 | Host pushes 50–90 pkts/s (corpus-worst 94/window); coordinator peaks at 5–6. Far from both |
 | `MIN_SESSION_PACKETS` | 3 | *Accumulated* floor, deliberately low: only rejects one-off stray packets |
-| `SERVER_LOST_GRACE_SECS` | 12 | Absorbs host traffic gaps without flapping the server card |
+| `SERVER_LOST_GRACE_SECS` | 12 | Absorbs host traffic gaps without flapping the server card; past it the status falls back, the identity stays |
+| `QUARANTINE_TTL_SECS` | 60 | Teardown dies within seconds; past that a quarantine only bars a surviving coordinator |
+| `IDENTITY_PROBATION_SECS` | 6 | ~3 windows: past it, traffic on the previous identity is the identity, not an echo (#906) |
+| socket change confirmation | 2 windows | A coordinator burst clears the host floor for one window at most; a host sustains (#892) |
 | `is_plausible_sot_port` | 30000–39999 | Observed SoT game-server port range |
 | host/coordinator ratio | ×4 | ~10× margin: worst coordinator 24 pkts/20 s vs weakest host 941 pkts/20 s |
 | relock threshold | ×2 | Corrects a real early mispick without yielding to ranking noise |
@@ -386,7 +459,7 @@ takes seconds or times out. Location and country code are broadcast when they la
 
 `dynamic_sleep_ms` adapts cadence to state: 5 s (closed), 3 s (started / in game), 500 ms (main
 menu), plus a 1 s in-game / 400 ms otherwise gap between windows
-(`fetch_informations.rs:34–66`, `:374–379`).
+(`dynamic_sleep_ms` and the loop in `fetch_informations.rs`).
 
 ---
 
@@ -402,19 +475,29 @@ menu), plus a 1 s in-game / 400 ms otherwise gap between windows
 | Player in two servers at once | Join before leave | `leaveServer()` first in `syncGameState` |
 | Flap on one failed netstat call | Empty list is indistinguishable from an error | Hold `InGame`, let the grace decide |
 | Wrong server during resolution | Publishing the host by default | Empty IP published until resolved |
+| Identity re-rolled dozens of times in one game (#832, #854) | Host silence treated as leaving, and leaving wiped the identity | Silence demotes the status only; identity wiped on game exit or new socket |
+| False "new game" right after joining (#892, #895) | Coordinator burst past the host floor read as a new socket | New socket believed on its 2nd consecutive window; the identity's socket never a candidate |
+| Host flow taken as the identity after an SDR reroute (#832) | Two host-class flows on the game socket | The game's own local port is barred from coordinator candidacy |
+| Never resolving on some Wi-Fi cards (#837, #840) | `SIO_RCVALL` delivers received packets only | Bidirectionality waived when the whole capture is receive-only |
+| Rejoining the same server took 60-80 s (#906, #907) | The previous identity stayed quarantined for the full TTL | Released once its own traffic outlives the 6 s probation |
+| Surviving coordinator barred for the rest of the game | Quarantine without an end | 60 s TTL |
+| Silent failure without the capture service (Windows) | Unprivileged GUI cannot open the raw socket | Service health reported with each poll; a repair banner names the fix |
 
 ---
 
 ## 10. Testing and reproducibility
 
 All decision logic is **pure and unit-tested**: `is_plausible_sot_port`, `pick_server_flow`,
-`pick_session_flow`, `merge_flows`, `update_session_lock` and `drop_quarantined` do no I/O — only
-`capture_flows` and the `init` loop do. The diagnostic mode (`run_diagnostic`) reuses **exactly** the
-same `capture_flows`, so a player's report reflects what live detection sees.
+`pick_session_flow_excluding`, `merge_flows`, `update_session_lock`, `drop_quarantined` and the
+whole `DetectionState` state machine (its forgetting rules, the socket-change confirmation, the
+quarantine TTL and the identity probation) do no I/O; only `capture_flows` and the `init` loop do.
+The capture crate's health policy and pipe paths are tested too (#864). The diagnostic mode
+(`run_diagnostic`) reuses **exactly** the same `capture_flows`, so a player's report reflects what
+live detection sees.
 
-> On Windows, `cargo test` and `cargo check` need `BETTERFLEET_TEST_BUILD=1`: the release build embeds
-> an elevation manifest, without which the test binary fails to launch (OS error 740). See the
-> [Developer Guide](Developer).
+`cargo test` needs no special environment (the elevation manifest left with 2.4.0); build the
+frontend first (`npm run build` in `webapp/`), since the crate embeds it. See the
+[Developer Guide](Developer).
 
 Ground-truth captures and the full history of the heuristic live in issue
 [#364](https://github.com/zelytra/BetterFleet/issues/364).
